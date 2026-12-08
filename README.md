@@ -1,5 +1,7 @@
 # Rinha de Backend 2026
 
+[![Docker Compose smoke test](https://github.com/forsakenhug/rinha-backend-2026/actions/workflows/docker-smoke.yml/badge.svg?branch=main&event=push)](https://github.com/forsakenhug/rinha-backend-2026/actions/workflows/docker-smoke.yml)
+
 A Go implementation of the [2026 fraud-scoring challenge](https://github.com/zanfranceschi/rinha-de-backend-2026/blob/cc744065b917ef7385d0c4ddb29a6bba920f412d/docs/en/README.md). It classifies each transaction from its five exact nearest neighbors. It does not train a model or store transactions.
 
 ## Quick start
@@ -61,7 +63,15 @@ RINHA_DATA_FIXTURE="$PWD/data" RINHA_REFERENCE_FIXTURE="$PWD/data/references.jso
 
 The search tests compare against an independent exhaustive search. The optional fixture tests query the full million-row index and submit all 50 example transactions over HTTP. Those examples validate the HTTP contract, not classification accuracy on a labeled holdout.
 
-To check the two-replica path and repeat after stopping one replica:
+To run the same Docker smoke test as GitHub Actions, first download the fixtures above, then run:
+
+```sh
+bash scripts/compose-smoke.sh
+```
+
+The script checks the actual CPU and memory limits, waits for each replica, and validates the response for all 50 examples through Nginx. It uses its own Compose project and tears it down on exit. Free port 9999 or set `RINHA_PORT` to an unused port. Run it with Bash and Python 3 on Linux (including WSL with Docker integration).
+
+To run a longer benchmark and repeat after stopping one replica:
 
 ```sh
 python scripts/bench.py data/example-payloads.json --workers 8 --rounds 16
@@ -70,4 +80,4 @@ python scripts/bench.py data/example-payloads.json --workers 8 --rounds 2
 docker compose down
 ```
 
-In a native Linux smoke run using Nginx 1.28 and a local DNS resolver, both replicas served traffic: 800/800 successful HTTP responses, about 2,834 requests/s, and 6 ms p95. After stopping one replica, the remaining instance served 100/100 requests. That run did not apply Docker CPU or memory caps; the Compose configuration was validated separately, not started with a Docker daemon. These are fixture-based smoke measurements, not official competition results.
+In a native Linux smoke run using Nginx 1.28 and a local DNS resolver, both replicas served traffic: 800/800 successful HTTP responses, about 2,834 requests/s, and 6 ms p95. After stopping one replica, the remaining instance served 100/100 requests. That native run did not apply Docker CPU or memory caps. The separate Docker smoke test checks the configured limits while scoring the examples. These are fixture-based smoke measurements, not official competition results.
